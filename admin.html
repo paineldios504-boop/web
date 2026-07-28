@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel administrador — Los Pepos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">LP</span>
+      <span class="logo-text">LOS <span>PEPOS</span></span>
+    </a>
+    <nav class="main-nav" id="main-nav">
+      <a href="index.html">Volver a la tienda</a>
+    </nav>
+    <div class="header-actions">
+      <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú">☰</button>
+    </div>
+  </div>
+</header>
+<div class="greca-strip"></div>
+
+<div class="container" style="padding-top:36px;">
+  <div class="notice-banner">
+    <b>Solo para el dueño de la tienda.</b> Esta clave es una protección básica de demostración (se revisa en el navegador), no seguridad real. En una versión con backend, este panel debe protegerse con autenticación de servidor.
+  </div>
+</div>
+
+<div id="vista-clave" class="auth-wrap">
+  <div class="auth-card">
+    <h3>Acceso administrador</h3>
+    <div id="clave-msg" class="form-msg"></div>
+    <form id="form-clave">
+      <div class="field">
+        <label for="input-clave">Clave de administrador</label>
+        <input type="password" id="input-clave" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<div id="vista-panel" class="container" style="display:none; padding-bottom:70px;">
+  <div class="section-head">
+    <div>
+      <h2>Pedidos recibidos</h2>
+      <p>Ordenados del más reciente al más antiguo. Haz clic en la captura para verla en grande.</p>
+    </div>
+  </div>
+  <div class="table-wrap" style="margin-bottom:46px;">
+    <table>
+      <thead>
+        <tr><th>Pedido</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Estado</th><th>Comprobante</th><th>Fecha</th></tr>
+      </thead>
+      <tbody id="tabla-pedidos"></tbody>
+    </table>
+  </div>
+
+  <div class="section-head">
+    <div>
+      <h2>Usuarios registrados</h2>
+      <p>Cuentas creadas por clientes en este dispositivo.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Registrado</th></tr></thead>
+      <tbody id="tabla-usuarios"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  document.getElementById("form-clave").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const val = document.getElementById("input-clave").value;
+    if(val === PEPOS_CONFIG.adminPass){
+      document.getElementById("vista-clave").style.display = "none";
+      document.getElementById("vista-panel").style.display = "block";
+      pintarPanel();
+    } else {
+      const msg = document.getElementById("clave-msg");
+      msg.textContent = "Clave incorrecta.";
+      msg.className = "form-msg error show";
+    }
+  });
+
+  function pintarPanel(){
+    const pedidos = DB.getPedidos().sort((a,b)=> new Date(b.creado)-new Date(a.creado));
+    const usuarios = DB.getUsuarios().sort((a,b)=> new Date(b.creado)-new Date(a.creado));
+
+    document.getElementById("tabla-pedidos").innerHTML = pedidos.length ? pedidos.map(p=>`
+      <tr>
+        <td class="mono">#${p.id.slice(-6)}</td>
+        <td>${p.clienteNombre}</td>
+        <td>${p.items.map(i=>`${i.qty}× ${i.nombre}`).join(", ")}</td>
+        <td class="mono">S/ ${p.total.toFixed(2)}</td>
+        <td><span class="status-pill status-${p.estado}">${p.estado}</span></td>
+        <td>${p.comprobante ? `<img src="${p.comprobante}" class="thumb-small" onclick="window.open('${p.comprobante}')">` : "—"}</td>
+        <td class="mono" style="font-size:.75rem;">${new Date(p.creado).toLocaleString('es-PE')}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="7" style="text-align:center; padding:30px;">Aún no hay pedidos.</td></tr>`;
+
+    document.getElementById("tabla-usuarios").innerHTML = usuarios.length ? usuarios.map(u=>`
+      <tr>
+        <td>${u.nombre}</td>
+        <td class="mono">${u.email}</td>
+        <td class="mono">${u.telefono}</td>
+        <td class="mono" style="font-size:.75rem;">${new Date(u.creado).toLocaleString('es-PE')}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="4" style="text-align:center; padding:30px;">Aún no hay usuarios registrados.</td></tr>`;
+  }
+</script>
+</body>
+</html>

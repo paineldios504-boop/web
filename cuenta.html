@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi cuenta — Los Pepos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">LP</span>
+      <span class="logo-text">LOS <span>PEPOS</span></span>
+    </a>
+    <nav class="main-nav" id="main-nav">
+      <a href="index.html#catalogo">Catálogo</a>
+      <a href="index.html#nosotros">Nosotros</a>
+      <a href="index.html#contacto">Contacto y pago</a>
+    </nav>
+    <div class="header-actions">
+      <a href="cuenta.html" class="btn-user" id="user-btn">Ingresar</a>
+      <button class="icon-btn" id="cart-open" aria-label="Ver carrito">
+        🛍️<span class="cart-count" id="cart-count">0</span>
+      </button>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Abrir menú">☰</button>
+    </div>
+  </div>
+</header>
+<div class="greca-strip"></div>
+
+<div class="container" style="padding-top:36px;">
+  <div class="notice-banner">
+    <b>Demo funcional:</b> las cuentas y comprobantes se guardan en el navegador de este dispositivo (localStorage), no en un servidor. Perfecto para probar el flujo completo; para una base de datos real y compartida, este proyecto ya está listo para conectarse a un backend (ver README.txt).
+  </div>
+</div>
+
+<!-- VISTA: NO LOGUEADO -->
+<div id="vista-auth" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button id="tab-login" class="active">Ingresar</button>
+      <button id="tab-registro">Crear cuenta</button>
+    </div>
+
+    <div id="form-msg" class="form-msg"></div>
+
+    <form id="form-login">
+      <div class="field">
+        <label for="login-email">Correo</label>
+        <input type="email" id="login-email" required placeholder="tucorreo@ejemplo.com">
+      </div>
+      <div class="field">
+        <label for="login-pass">Contraseña</label>
+        <input type="password" id="login-pass" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Ingresar</button>
+    </form>
+
+    <form id="form-registro" style="display:none;">
+      <div class="field">
+        <label for="reg-nombre">Nombre completo</label>
+        <input type="text" id="reg-nombre" required placeholder="María Quispe">
+      </div>
+      <div class="field">
+        <label for="reg-email">Correo</label>
+        <input type="email" id="reg-email" required placeholder="tucorreo@ejemplo.com">
+      </div>
+      <div class="field">
+        <label for="reg-telefono">Celular</label>
+        <input type="tel" id="reg-telefono" required placeholder="9XXXXXXXX">
+      </div>
+      <div class="field">
+        <label for="reg-pass">Contraseña</label>
+        <input type="password" id="reg-pass" required minlength="4" placeholder="Mínimo 4 caracteres">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Crear cuenta</button>
+    </form>
+  </div>
+</div>
+
+<!-- VISTA: LOGUEADO (DASHBOARD) -->
+<div id="vista-dash" class="container" style="display:none; padding:36px 0 70px;">
+  <div class="dash-grid">
+    <aside class="dash-side">
+      <div class="avatar" id="dash-avatar">--</div>
+      <h3 id="dash-nombre" style="font-size:1.1rem;"></h3>
+      <p class="mono" id="dash-email" style="font-size:.8rem;"></p>
+      <p class="mono" id="dash-telefono" style="font-size:.8rem;"></p>
+      <button class="btn btn-outline btn-block" style="margin-top:10px;" onclick="cerrarSesion()">Cerrar sesión</button>
+    </aside>
+
+    <main>
+      <h2 style="margin-bottom:4px;">Mis pedidos</h2>
+      <p>Sube tu captura de Yape en cada pedido pendiente para que confirmemos tu pago.</p>
+      <div id="lista-pedidos"></div>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL SUBIR COMPROBANTE -->
+<div class="overlay" id="modal-overlay"></div>
+<div class="auth-wrap" id="modal-comprobante" style="position:fixed;inset:0;z-index:96;display:none;">
+  <div class="auth-card">
+    <h3>Subir comprobante de Yape</h3>
+    <p style="font-size:.85rem;">Adjunta la captura de pantalla de tu Yape al 961 283 742. Se guardará junto a tu pedido.</p>
+    <div id="modal-msg" class="form-msg"></div>
+    <label class="file-drop" id="file-drop">
+      <span id="file-drop-text">📎 Toca para elegir la imagen</span>
+      <input type="file" id="input-comprobante" accept="image/*">
+    </label>
+    <img id="preview-comprobante" class="preview-img" style="display:none; margin-top:14px;">
+    <div style="display:flex; gap:10px; margin-top:18px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1;" id="btn-guardar-comprobante" disabled>Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARRITO (compartido) -->
+<div class="overlay" id="cart-overlay"></div>
+<aside class="cart-drawer" id="cart-drawer">
+  <div class="cart-header">
+    <h3>Tu carrito</h3>
+    <button class="close-btn" id="cart-close" aria-label="Cerrar carrito">✕</button>
+  </div>
+  <div class="cart-items" id="cart-items"></div>
+  <div class="cart-footer">
+    <div class="cart-total"><span>Total</span><span id="cart-total">S/ 0.00</span></div>
+    <button class="btn btn-whatsapp btn-block" id="btn-finalizar" disabled>💬 Finalizar pedido por WhatsApp</button>
+  </div>
+</aside>
+
+<script src="app.js"></script>
+<script>
+  let comprobanteBase64 = null;
+  let pedidoActivoId = null;
+
+  function pintarVista(){
+    const user = usuarioActual();
+    document.getElementById("vista-auth").style.display = user ? "none" : "flex";
+    document.getElementById("vista-dash").style.display = user ? "block" : "none";
+    if(user){
+      document.getElementById("dash-avatar").textContent = user.nombre.slice(0,2).toUpperCase();
+      document.getElementById("dash-nombre").textContent = user.nombre;
+      document.getElementById("dash-email").textContent = user.email;
+      document.getElementById("dash-telefono").textContent = user.telefono;
+      renderPedidos();
+    }
+  }
+
+  function renderPedidos(){
+    const user = usuarioActual();
+    const pedidos = DB.getPedidos().filter(p => p.userId === user.id).sort((a,b)=> new Date(b.creado)-new Date(a.creado));
+    const wrap = document.getElementById("lista-pedidos");
+    if(pedidos.length === 0){
+      wrap.innerHTML = `<div class="empty-state"><div class="big-emoji">🛍️</div>Todavía no tienes pedidos.<br><a href="index.html#catalogo" class="btn btn-outline" style="margin-top:16px;">Ir al catálogo</a></div>`;
+      return;
+    }
+    wrap.innerHTML = pedidos.map(p => `
+      <div class="order-card">
+        <div class="oh">
+          <div>
+            <b class="mono">#${p.id.slice(-6)}</b>
+            <span style="font-size:.75rem; color:var(--crudo-suave); margin-left:8px;">${new Date(p.creado).toLocaleString('es-PE')}</span>
+          </div>
+          <span class="status-pill status-${p.estado}">${p.estado}</span>
+        </div>
+        <p style="font-size:.85rem; margin-bottom:8px;">${p.items.map(i=>`${i.qty}× ${i.nombre}`).join(", ")}</p>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="mono" style="font-weight:700;">S/ ${p.total.toFixed(2)}</span>
+          ${p.comprobante
+            ? `<img src="${p.comprobante}" class="thumb-small" onclick="window.open('${p.comprobante}')" title="Ver comprobante">`
+            : `<button class="btn btn-outline" style="padding:8px 16px; font-size:.8rem;" onclick="abrirModal('${p.id}')">Subir comprobante</button>`
+          }
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function abrirModal(pedidoId){
+    pedidoActivoId = pedidoId;
+    comprobanteBase64 = null;
+    document.getElementById("preview-comprobante").style.display = "none";
+    document.getElementById("btn-guardar-comprobante").disabled = true;
+    document.getElementById("modal-msg").classList.remove("show");
+    document.getElementById("modal-comprobante").style.display = "flex";
+    document.getElementById("modal-overlay").classList.add("open");
+  }
+  function cerrarModal(){
+    document.getElementById("modal-comprobante").style.display = "none";
+    document.getElementById("modal-overlay").classList.remove("open");
+  }
+  document.getElementById("modal-overlay").addEventListener("click", cerrarModal);
+
+  document.getElementById("input-comprobante").addEventListener("change", (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    if(file.size > 4*1024*1024){
+      const msg = document.getElementById("modal-msg");
+      msg.textContent = "La imagen es muy pesada (máx. 4MB).";
+      msg.className = "form-msg error show";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      comprobanteBase64 = reader.result;
+      document.getElementById("preview-comprobante").src = comprobanteBase64;
+      document.getElementById("preview-comprobante").style.display = "block";
+      document.getElementById("btn-guardar-comprobante").disabled = false;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("btn-guardar-comprobante").addEventListener("click", ()=>{
+    if(!comprobanteBase64 || !pedidoActivoId) return;
+    const pedidos = DB.getPedidos();
+    const pedido = pedidos.find(p => p.id === pedidoActivoId);
+    pedido.comprobante = comprobanteBase64;
+    pedido.estado = "verificado"; // demo: se marca verificado al subir la captura
+    DB.savePedidos(pedidos);
+    cerrarModal();
+    renderPedidos();
+  });
+
+  /* ---- Tabs login/registro ---- */
+  const tabLogin = document.getElementById("tab-login");
+  const tabRegistro = document.getElementById("tab-registro");
+  const formLogin = document.getElementById("form-login");
+  const formRegistro = document.getElementById("form-registro");
+  const msgBox = document.getElementById("form-msg");
+
+  function showMsg(text, tipo){
+    msgBox.textContent = text;
+    msgBox.className = `form-msg ${tipo} show`;
+  }
+
+  tabLogin.addEventListener("click", ()=>{
+    tabLogin.classList.add("active"); tabRegistro.classList.remove("active");
+    formLogin.style.display = "block"; formRegistro.style.display = "none";
+    msgBox.classList.remove("show");
+  });
+  tabRegistro.addEventListener("click", ()=>{
+    tabRegistro.classList.add("active"); tabLogin.classList.remove("active");
+    formRegistro.style.display = "block"; formLogin.style.display = "none";
+    msgBox.classList.remove("show");
+  });
+
+  formLogin.addEventListener("submit", (e)=>{
+    e.preventDefault();
+    try{
+      iniciarSesion({
+        email: document.getElementById("login-email").value.trim(),
+        password: document.getElementById("login-pass").value
+      });
+      pintarVista();
+    }catch(err){ showMsg(err.message, "error"); }
+  });
+
+  formRegistro.addEventListener("submit", (e)=>{
+    e.preventDefault();
+    try{
+      registrarUsuario({
+        nombre: document.getElementById("reg-nombre").value.trim(),
+        email: document.getElementById("reg-email").value.trim(),
+        telefono: document.getElementById("reg-telefono").value.trim(),
+        password: document.getElementById("reg-pass").value
+      });
+      pintarVista();
+    }catch(err){ showMsg(err.message, "error"); }
+  });
+
+  document.addEventListener("DOMContentLoaded", ()=>{
+    pintarVista();
+    renderCartBadgeSafe();
+    document.getElementById("btn-finalizar")?.addEventListener("click", finalizarPedidoWhatsapp);
+  });
+  function renderCartBadgeSafe(){ renderCartBadge(); }
+
+  function renderCartDrawer(){
+    const carrito = DB.getCarrito();
+    const wrap = document.getElementById("cart-items");
+    const totalEl = document.getElementById("cart-total");
+    const btn = document.getElementById("btn-finalizar");
+    if(!wrap) return;
+    if(carrito.length === 0){
+      wrap.innerHTML = `<div class="cart-empty">Tu carrito está vacío.</div>`;
+      btn.disabled = true;
+    } else {
+      wrap.innerHTML = carrito.map(item=>{
+        const p = PRODUCTOS.find(p=>p.id===item.id);
+        return `<div class="cart-item"><div class="emoji">${p.emoji}</div>
+          <div class="info"><b>${p.nombre}</b><span>S/ ${(p.precio*item.qty).toFixed(2)}</span></div>
+          <div class="qty-controls">
+            <button onclick="cambiarCantidad('${p.id}',-1)">−</button>
+            <span class="mono">${item.qty}</span>
+            <button onclick="cambiarCantidad('${p.id}',1)">+</button>
+          </div></div>`;
+      }).join("");
+      btn.disabled = false;
+    }
+    totalEl.textContent = "S/ " + totalCarrito().toFixed(2);
+  }
+  renderCartDrawer();
+</script>
+</body>
+</html>
